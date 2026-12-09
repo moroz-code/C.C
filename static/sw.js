@@ -1,4 +1,4 @@
-const CACHE_NAME = "cc-companion-v1";
+const CACHE_NAME = "cc-companion-v2";
 const APP_FILES = ["/", "/static/style.css", "/static/app.js", "/static/manifest.json"];
 
 self.addEventListener("install", (event) => {
