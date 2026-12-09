@@ -7,6 +7,14 @@ const messagesBox = el("messages");
 const chatForm = el("chat-form");
 const input = el("message-input");
 const sendButton = el("send-button");
+const characterOrb = document.querySelector(".character-orb");
+
+function setCharacterState(state) {
+  if (!characterOrb) return;
+  characterOrb.dataset.state = state;
+  characterOrb.classList.toggle("is-thinking", state === "thinking");
+  characterOrb.classList.toggle("is-speaking", state === "speaking");
+}
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -36,15 +44,20 @@ function showChat() {
   input.focus();
 }
 
-function addMessage(role, content, time = "") {
+function addMessage(role, content, time = "", options = {}) {
   const item = document.createElement("article");
   item.className = "message " + (role === "user" ? "from-user" : "from-cc");
+  if (options.typing) item.classList.add("message--typing");
   const label = document.createElement("div");
   label.className = "message-label";
   label.textContent = role === "user" ? "ТЫ" : "C.C.";
   const text = document.createElement("div");
   text.className = "message-content";
-  text.textContent = content;
+  if (options.typing) {
+    text.innerHTML = '<span class="typing-dots" aria-label="C.C. печатает"><i></i><i></i><i></i></span>';
+  } else {
+    text.textContent = content;
+  }
   const stamp = document.createElement("div");
   stamp.className = "message-time";
   stamp.textContent = time ? new Date(time + "Z").toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -116,14 +129,19 @@ chatForm.addEventListener("submit", async (event) => {
   input.value = "";
   input.style.height = "auto";
   addMessage("user", message);
-  const typing = addMessage("assistant", "Думаю...");
+  const typing = addMessage("assistant", "", "", { typing: true });
   sendButton.disabled = true;
+  setCharacterState("thinking");
   el("chat-error").textContent = "";
   try {
     const data = await api("/api/chat", { method: "POST", body: JSON.stringify({ message }) });
+    typing.classList.remove("message--typing");
     typing.querySelector(".message-content").textContent = data.reply;
+    setCharacterState("speaking");
+    window.setTimeout(() => setCharacterState("idle"), 1500);
   } catch (error) {
     typing.remove();
+    setCharacterState("idle");
     el("chat-error").textContent = error.message;
   } finally {
     sendButton.disabled = false;
